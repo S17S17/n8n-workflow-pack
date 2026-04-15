@@ -30,4 +30,4 @@ Professional n8n workflow templates for Twitter/Reddit intelligence, AI agents, 
 
 ## License
 
-MIT License — See [LICENSE](LICENSE)
+MIT License
