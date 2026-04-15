@@ -1,0 +1,205 @@
+{
+  "name": "Social Media Content Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            3600
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "24ca3ef1-be66-47c4-8af7-c37b807bfbf2",
+      "name": "Every hour"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.API_BASE_URL }}/trending/topics",
+        "method": "GET",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.API_KEY }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "93d90cfb-5659-4498-9967-0bd3a82ff89f",
+      "name": "Fetch Trending Topics"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsCode": "const topics = $input.all();\nconst trending = topics[0].json.topics || [];\nreturn trending.slice(0, 5).map(t => ({json: {topic: t.name, tweets: t.tweetCount}}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "feeefc7b-7b6d-47a6-88f4-8c713f7af480",
+      "name": "Extract Trending"
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "prompt": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a social media content strategist. Create engaging tweet drafts based on trending topics."
+            },
+            {
+              "role": "user",
+              "content": "={{ $json.topic }}"
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 150
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.4,
+      "position": [
+        660,
+        0
+      ],
+      "id": "373e33c2-a73b-4b82-8847-e6be94c0bf74",
+      "name": "Generate Content"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.content }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "321a22b5-1970-40bc-9a11-df174ea3badf",
+      "name": "Send to Telegram"
+    },
+    {
+      "parameters": {
+        "functionCode": "const items = $input.all();\nreturn items.map((item, index) => ({\n  json: {\n    content: item.json.content,\n    topic: item.json.topic,\n    scheduled: new Date().toISOString(),\n    platform: 'twitter'\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        200
+      ],
+      "id": "c6df14ae-f340-4d65-96b7-46bd2235ea67",
+      "name": "Format for Posting"
+    }
+  ],
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Fetch Trending Topics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Trending Topics": {
+      "main": [
+        [
+          {
+            "node": "Extract Trending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Trending": {
+      "main": [
+        [
+          {
+            "node": "Generate Content",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format for Posting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Content": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "663f97af-d6fa-4e3c-9f02-d7babfd99c38",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "templateId": "social-media-content-generator"
+  },
+  "id": "62286208-0848-404d-a158-f8f98390813b",
+  "tags": [
+    {
+      "updatedAt": "2026-04-15T00:00:00.000Z",
+      "createdAt": "2026-04-15T00:00:00.000Z",
+      "id": "sm001",
+      "name": "Social Media"
+    },
+    {
+      "updatedAt": "2026-04-15T00:00:00.000Z",
+      "createdAt": "2026-04-15T00:00:00.000Z",
+      "id": "sm002",
+      "name": "Content Generation"
+    },
+    {
+      "updatedAt": "2026-04-15T00:00:00.000Z",
+      "createdAt": "2026-04-15T00:00:00.000Z",
+      "id": "sm003",
+      "name": "AI"
+    },
+    {
+      "updatedAt": "2026-04-15T00:00:00.000Z",
+      "createdAt": "2026-04-15T00:00:00.000Z",
+      "id": "sm004",
+      "name": "Automation"
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+{
+  "name": "Competitor Intelligence Dashboard",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            1440
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4ca89442-3b6c-4b60-aef6-b440447e0a60",
+      "name": "Daily"
+    },
+    {
+      "parameters": {
+        "values": {
+          "values": [
+            {
+              "name": "competitors",
+              "value": "AnthropicAI,OpenAIAI,GoogleAI"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "id": "9d274db4-8c5e-4766-8869-efb742809114",
+      "name": "Set Competitors"
+    },
+    {
+      "parameters": {
+        "functionCode": "const data = $input.first().json;\nconst competitors = data.competitors.split(',');\nreturn competitors.map(username => ({\n  json: { username: username.trim() }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "d72289d1-0253-4621-b8e6-9f1dc5dc84f9",
+      "name": "Split Competitors"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.API_BASE_URL }}/user/{{ $json.username }}",
+        "method": "GET",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.API_KEY }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "1435b0f7-f265-45a2-b1ce-9eabe0f66545",
+      "name": "Get Profile"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.API_BASE_URL }}/user/{{ $json.username }}/tweets?count=20",
+        "method": "GET",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.API_KEY }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        200
+      ],
+      "id": "21817407-d364-406a-bf10-b91186cff1c7",
+      "name": "Get Tweets"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsCode": "const profile = $('Get Profile').first().json;\nconst tweets = $('Get Tweets').all();\n\nconst avgEngagement = tweets.reduce((acc, t) => {\n  return {\n    likes: acc.likes + (t.json.likes || 0),\n    retweets: acc.retweets + (t.json.retweets || 0),\n    replies: acc.replies + (t.json.replies || 0),\n    views: acc.views + (t.json.views || 0)\n  };\n}, {likes: 0, retweets: 0, replies: 0, views: 0});\n\nconst count = tweets.length || 1;\n\nreturn [{\n  json: {\n    username: profile.username,\n    name: profile.name,\n    followers: profile.followers || 0,\n    following: profile.following || 0,\n    tweetCount: profile.tweet_count || 0,\n    verified: profile.verified || false,\n    avgLikes: Math.round(avgEngagement.likes / count),\n    avgRetweets: Math.round(avgEngagement.retweets / count),\n    avgReplies: Math.round(avgEngagement.replies / count),\n    avgViews: Math.round(avgEngagement.views / count),\n    engagementRate: ((avgEngagement.likes + avgEngagement.retweets + avgEngagement.replies) / Math.max(avgEngagement.views, 1) * 100).toFixed(2) + '%',\n    analyzedAt: new Date().toISOString()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        100
+      ],
+      "id": "9dc992c5-dcce-4018-a37f-01862b424e50",
+      "name": "Analyze Data"
+    },
+    {
+      "parameters": {
+        "text": "\ud83d\udcca **Competitor Report: {{ $json.username }}**\n\n\ud83d\udc64 **Profile:** {{ $json.name }} (@{{ $json.username }})\n\ud83d\udcc8 **Followers:** {{ $json.followers | formatNumber }}\n\u2705 **Verified:** {{ $json.verified }}\n\n\ud83d\udcca **Engagement (avg):**\n\u2764\ufe0f Likes: {{ $json.avgLikes }}\n\ud83d\udd01 Retweets: {{ $json.avgRetweets }}\n\ud83d\udcac Replies: {{ $json.avgReplies }}\n\ud83d\udc41\ufe0f Views: {{ $json.avgViews }}\n\n\ud83d\udcca **Engagement Rate:** {{ $json.engagementRate }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        100
+      ],
+      "id": "8826151f-9fa7-46f0-ade9-e325f9dc6a6a",
+      "name": "Send Report"
+    }
+  ],
+  "connections": {
+    "Daily": {
+      "main": [
+        [
+          {
+            "node": "Set Competitors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Competitors": {
+      "main": [
+        [
+          {
+            "node": "Split Competitors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Competitors": {
+      "main": [
+        [
+          {
+            "node": "Get Profile",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Tweets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Profile": {
+      "main": [
+        [
+          {
+            "node": "Analyze Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Tweets": {
+      "main": [
+        [
+          {
+            "node": "Analyze Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Analyze Data": {
+      "main": [
+        [
+          {
+            "node": "Send Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9284a1cb-e90d-4426-94f6-b98f9f3ca54a",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "templateId": "competitor-intelligence-dashboard"
+  },
+  "id": "8937d9c4-8baf-47a6-81b1-7781f3060926",
+  "tags": [
+    {
+      "updatedAt": "2026-04-15T00:00:00.000Z",
+      "createdAt": "2026-04-15T00:00:00.000Z",
+      "id": "ci001",
+      "name": "Intelligence"
+    },
+    {
+      "updatedAt": "2026-04-15T00:00:00.000Z",
+      "createdAt": "2026-04-15T00:00:00.000Z",
+      "id": "ci002",
+      "name": "Competitor Analysis"
+    },
+    {
+      "updatedAt": "2026-04-15T00:00:00.000Z",
+      "createdAt": "2026-04-15T00:00:00.000Z",
+      "id": "ci003",
+      "name": "Twitter"
+    },
+    {
+      "updatedAt": "2026-04-15T00:00:00.000Z",
+      "createdAt": "2026-04-15T00:00:00.000Z",
+      "id": "ci004",
+      "name": "Reporting"
+    }
+  ]
+}

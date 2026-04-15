@@ -1,0 +1,223 @@
+{
+  "name": "AI Agent with Twitter Intelligence",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e0f9e852-c590-41df-93fa-71d3ae3d094c",
+      "name": "When chat message received",
+      "webhookId": "twitter-ai-agent-chat"
+    },
+    {
+      "parameters": {
+        "mode": "chat",
+        "model": "gpt-4o-mini"
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.4,
+      "position": [
+        220,
+        0
+      ],
+      "id": "b7f46157-28cd-4028-9092-ebfc145c81ef",
+      "name": "GPT-4o Mini",
+      "credentials": {
+        "openAiApi": {
+          "id": "OPENAI_API_KEY",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "custom",
+        "sessionId": "{{ $json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "dff09326-ce15-4e17-9565-212e91c1a493",
+      "name": "Window Buffer Memory"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.API_BASE_URL }}/user/{{ $json.username }}",
+        "method": "GET",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.API_KEY }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -100
+      ],
+      "id": "678e572a-a228-4404-86bc-87bd03826f2b",
+      "name": "Get Twitter User",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "TWITTER_API_KEY",
+          "name": "Twitter API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.API_BASE_URL }}/user/{{ $json.username }}/tweets?count=10",
+        "method": "GET",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.API_KEY }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        100
+      ],
+      "id": "435413ed-f902-424e-8649-36e104736fd6",
+      "name": "Get User Tweets",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "TWITTER_API_KEY",
+          "name": "Twitter API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a Twitter intelligence assistant. You have access to Twitter user data and tweets through tools. Use the provided tools to fetch real Twitter data and answer user queries about Twitter accounts, tweets, and engagement metrics."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "9a892e30-584f-4e6c-8660-f9fc33ed12b3",
+      "name": "Twitter AI Agent"
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "GPT-4o Mini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o Mini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Twitter AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Twitter AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Twitter User": {
+      "main": [
+        [
+          {
+            "node": "Twitter AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get User Tweets": {
+      "main": [
+        [
+          {
+            "node": "Twitter AI Agent",
+            "type": "ai_tool",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9093daee-86f6-46c2-b0e7-a7b968372f9e",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "templateId": "ai-agent-twitter-intelligence"
+  },
+  "id": "b869a6c7-e51e-4b09-9b5f-10ae05d2113b",
+  "tags": [
+    {
+      "updatedAt": "2026-04-15T00:00:00.000Z",
+      "createdAt": "2026-04-15T00:00:00.000Z",
+      "id": "ai001",
+      "name": "AI Agents"
+    },
+    {
+      "updatedAt": "2026-04-15T00:00:00.000Z",
+      "createdAt": "2026-04-15T00:00:00.000Z",
+      "id": "ai002",
+      "name": "Twitter"
+    },
+    {
+      "updatedAt": "2026-04-15T00:00:00.000Z",
+      "createdAt": "2026-04-15T00:00:00.000Z",
+      "id": "ai003",
+      "name": "Intelligence"
+    },
+    {
+      "updatedAt": "2026-04-15T00:00:00.000Z",
+      "createdAt": "2026-04-15T00:00:00.000Z",
+      "id": "ai004",
+      "name": "Social Media"
+    }
+  ]
+}
