@@ -1,0 +1,43 @@
+{
+  "name": "FREE Auto-Poster to Telegram — RSS to Telegram",
+  "nodes": [
+    {
+      "parameters": {"rule": {"interval": [240]}},
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "id": "schedule-trigger-1",
+      "name": "Every 4 hours"
+    },
+    {
+      "parameters": {"url": "https://hnrss.org/frontpage", "options": {"limit": 5}},
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [220, 0],
+      "id": "rss-trigger-1",
+      "name": "Get Hacker News"
+    },
+    {
+      "parameters": {"text": "🔥 {{ $json.title }}\n\n{{ $json.description | stripTags | truncate(150) }}\n\n🔗 {{ $json.link }}"},
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [440, 0],
+      "id": "telegram-send-1",
+      "name": "Send to Telegram"
+    }
+  ],
+  "connections": {
+    "Every 4 hours": {"main": [[{"node": "Get Hacker News", "type": "main", "index": 0}]]},
+    "Get Hacker News": {"main": [[{"node": "Send to Telegram", "type": "main", "index": 0}]]}
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "versionId": "auto-poster-1",
+  "meta": {"templateCredsSetupCompleted": false, "templateId": "rss-telegram-auto-poster"},
+  "id": "rss-telegram-001",
+  "tags": [
+    {"updatedAt": "2026-04-15T00:00:00.000Z", "createdAt": "2026-04-15T00:00:00.000Z", "id": "rs001", "name": "Telegram"},
+    {"updatedAt": "2026-04-15T00:00:00.000Z", "createdAt": "2026-04-15T00:00:00.000Z", "id": "rs002", "name": "RSS"},
+    {"updatedAt": "2026-04-15T00:00:00.000Z", "createdAt": "2026-04-15T00:00:00.000Z", "id": "rs003", "name": "FREE"}
+  ]
+}

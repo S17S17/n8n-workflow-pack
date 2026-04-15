@@ -1,0 +1,27 @@
+{
+  "name": "FREE Daily News Digest — Multi-RSS to Telegram",
+  "nodes": [
+    {"parameters": {"rule": {"interval": [1440]}}, "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [0, 0], "id": "schedule-daily", "name": "Once a day"},
+    {"parameters": {"url": "https://www.theverge.com/rss/index.xml", "options": {"limit": 3}}, "type": "n8n-nodes-base.rssFeedRead", "typeVersion": 1.2, "position": [220, -100], "id": "rss-verge", "name": "The Verge"},
+    {"parameters": {"url": "https://feeds.arstechnica.com/arstechnica/index", "options": {"limit": 3}}, "type": "n8n-nodes-base.rssFeedRead", "typeVersion": 1.2, "position": [220, 100], "id": "rss-ars", "name": "Ars Technica"},
+    {"parameters": {"functionCode": "const verge = $('The Verge').all(); const ars = $('Ars Technica').all(); let message = '📰 *Daily Tech News*\\n\\n'; message += '🔹 *The Verge:*\\n'; verge.forEach(item => { message += `• ${item.json.title}\\n`; message += `  ${item.json.link}\\n\\n`; }); message += '🔹 *Ars Technica:*\\n'; ars.forEach(item => { message += `• ${item.json.title}\\n`; message += `  ${item.json.link}\\n\\n`; }); return [{ json: { text: message } }];"}, "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [440, 0], "id": "combine-feeds", "name": "Combine Feeds"},
+    {"parameters": {"text": "={{ $json.text }}"}, "type": "n8n-nodes-base.telegram", "typeVersion": 1.2, "position": [660, 0], "id": "telegram-daily", "name": "Send Digest"}
+  ],
+  "connections": {
+    "Once a day": {"main": [[{"node": "The Verge", "type": "main", "index": 0}], [{"node": "Ars Technica", "type": "main", "index": 0}]]},
+    "The Verge": {"main": [[{"node": "Combine Feeds", "type": "main", "index": 0}]]},
+    "Ars Technica": {"main": [[{"node": "Combine Feeds", "type": "main", "index": 1}]]},
+    "Combine Feeds": {"main": [[{"node": "Send Digest", "type": "main", "index": 0}]]}
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "versionId": "daily-digest-1",
+  "meta": {"templateCredsSetupCompleted": false, "templateId": "daily-news-digest-telegram"},
+  "id": "daily-news-001",
+  "tags": [
+    {"updatedAt": "2026-04-15T00:00:00.000Z", "createdAt": "2026-04-15T00:00:00.000Z", "id": "dn001", "name": "Telegram"},
+    {"updatedAt": "2026-04-15T00:00:00.000Z", "createdAt": "2026-04-15T00:00:00.000Z", "id": "dn002", "name": "RSS"},
+    {"updatedAt": "2026-04-15T00:00:00.000Z", "createdAt": "2026-04-15T00:00:00.000Z", "id": "dn003", "name": "News"},
+    {"updatedAt": "2026-04-15T00:00:00.000Z", "createdAt": "2026-04-15T00:00:00.000Z", "id": "dn004", "name": "FREE"}
+  ]
+}
